@@ -58,3 +58,16 @@ group by invoice, stockcode, description, quantity, invoicedate, price, customer
 having count(*) > 1;
 
 -- deduplicate and produce the final cleaned table
+with deduped as (
+	select *,
+		ROW_NUMBER() over (
+			partition by invoice, stockcode, description, quantity, invoicedate, price, customer_id, country
+			order by (select null)
+		)as RowNum
+	from dbo.RetailCombined
+)
+
+select *
+into dbo.RetailCleaned
+from deduped
+where RowNum = 1
