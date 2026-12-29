@@ -29,6 +29,32 @@ select Invoice, StockCode, Description, Quantity,
 		)as InvoiceDate,
 
 		try_convert(decimal(10, 2), price)as Price,
-		Customer_ID, Country, '2009-2010' as SourceSheet
+		Customer_ID, Country, '2010-2011' as SourceSheet
 
 from dbo.[year 2010-2011]
+
+-- confirm the conversion worked cleanly
+select count(*) as total_rows from dbo.RetailCombined;
+select count(*) as failed_dates from dbo.RetailCombined where InvoiceDate is null;
+select count(*) as failed_prices from dbo.RetailCombined where Price is null;
+
+-- check 1: missing customer id
+select count(*) as missing_customerID
+from dbo.RetailCombined where customer_id is null;
+
+-- check 2:  negative or zero quantity
+select count(*) as negative_quan
+from dbo.RetailCombined where quantity <= 0;
+
+-- check 3: missing description
+select count(*) as missing_description
+from dbo.RetailCombined where description is null;
+
+-- check 4: exact duplicate rows
+select invoice, stockcode, description, quantity, invoicedate, price, customer_id, country, 
+	count(*) as exactDupeCount
+from dbo.retailcombined
+group by invoice, stockcode, description, quantity, invoicedate, price, customer_id, country
+having count(*) > 1;
+
+-- deduplicate and produce the final cleaned table
